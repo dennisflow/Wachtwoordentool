@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Intraflow Wachtwoordentool 2.2. PHP 8.2+. No external dependencies.
+// Intraflow Wachtwoordentool 2.5. PHP 8.2+. No external dependencies.
 // Optional absolute, private directory outside the web root.
 const STORAGE_DIR = '';
 const TTL = ['5min'=>300,'10min'=>600,'1hour'=>3600,'1day'=>86400,'1week'=>604800];
@@ -81,11 +81,24 @@ try {
                             : ['links'=>[],'minute'=>0,'count'=>0];
     if (!is_array($state['links']??null)) reply(503);
     $now = time();
+    // Never retain message data in the short-lived reason index.
+    $state['ended'] ??= [];
+    $pruned = false;
+    foreach ($state['ended'] as $key=>$record) {
+        if ($record['purge'] <= $now) {
+            unset($state['ended'][$key]);
+            $pruned = true;
+        }
+    }
     $before = count($state['links']);
     foreach ($state['links'] as $name=>$item) {
-        if ($item['until'] <= $now) unset($state['links'][$name]);
+        if ($item['until'] <= $now) {
+            unset($state['links'][$name]);
+            $purge = $item['until'] + 604800;
+            if ($purge > $now) $state['ended'][hash('sha256',$name)] = ['reason'=>'expired','purge'=>$purge];
+        }
     }
-    $dirty = count($state['links'])!==$before;
+    $dirty = $pruned || count($state['links'])!==$before;
     $status = 200;
     $result = [];
     if ($op==='create') {
@@ -101,17 +114,27 @@ try {
         }
     } elseif ($op==='read' || $op==='status') {
         $id=$input['id'];
-        if (!isset($state['links'][$id])) $status=410;
+        if (!isset($state['links'][$id])) {
+            $status=410;
+            $result=['reason'=>$state['ended'][hash('sha256',$id)]['reason']??'unknown'];
+        }
         elseif ($op==='status') {
             $result=['remaining'=>$state['links'][$id]['remaining']??1,'seconds'=>$state['links'][$id]['until']-$now];
         } else {
             $result=$state['links'][$id];
             unset($result['until']);
             $result['remaining']=($result['remaining']??1)-1;
-            if ($result['remaining']===0) unset($state['links'][$id]);
+            if ($result['remaining']===0) {
+                unset($state['links'][$id]);
+                $state['ended'][hash('sha256',$id)]=['reason'=>'used','purge'=>$now+604800];
+            }
             else $state['links'][$id]['remaining']=$result['remaining'];
             $dirty=true;
         }
+    }
+    if (count($state['ended'])>10000) {
+        $state['ended']=array_slice($state['ended'],-10000,null,true);
+        $dirty=true;
     }
     if ($dirty) saveState($dir,$state);
     flock($lock,LOCK_UN);
