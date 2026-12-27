@@ -1,4 +1,4 @@
-<!doctype html><html lang="nl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-lbvI9Gj5cVzgMqLlndfpQ3FY1YXK/dLTifZUFZLNQNw=' 'sha256-WJDllZIxqUeUwuAWtGwY3m7uk5rpH1QjYwcn1fwkECk='; form-action 'none'; base-uri 'none'">
+<!doctype html><html lang="nl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-lbvI9Gj5cVzgMqLlndfpQ3FY1YXK/dLTifZUFZLNQNw=' 'sha256-eHJzpWyCvNxynv0k23Cc5TIGxcs/ppZ5Q6n0/Av31h4='; form-action 'none'; base-uri 'none'">
 <meta name="robots" content="noindex,nofollow,noarchive"><title>Wachtwoordentool</title>
 
 <link rel="stylesheet" href="./huisstijl/huisstijl.css">
@@ -20,7 +20,7 @@
 <div id="words" hidden><div class="row"><label for="sep">Scheidingsteken</label><select id="sep"><option value=".">Punt (.)</option><option value="_">Underscore (_)</option><option value="-" selected>Koppelteken (-)</option></select></div>
 </div></div>
 </article>
-<footer id="toolFooter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6"/></svg> Je browser versleutelt de inhoud voordat je die deelt.<span class="tool-version">Versie 2.24</span></footer></main>
+<footer id="toolFooter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6"/></svg> Je browser versleutelt de inhoud voordat je die deelt.<span class="tool-version">Versie 2.25</span></footer></main>
 <dialog id="modal" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2><button class="plain" id="close" aria-label="Sluiten">✕</button></div><div id="body"></div></dialog><!-- zxcvbn 4.4.2 (MIT)
 Copyright (c) 2012-2016 Dan Wheeler and Dropbox, Inc.
 
@@ -413,7 +413,8 @@ async function receive(){
 async function checkLink(match){
  let available=1;
  const check=++action;
- popup('Link controleren…','<p role="status">We controleren of de link nog geldig is.</p>');
+ popup('Link controleren…','<p role="status" id="linkStatus" tabindex="-1" autofocus>We controleren of de link nog geldig is.</p>');
+ el('linkStatus').focus();
  try{
   const {seconds,remaining=1}=await request('./delen.php?op=status',{id:match[1]});
   if(check!==action||!modal.open)return;
@@ -426,6 +427,7 @@ async function checkLink(match){
   return linkError('Controle niet gelukt','We konden de link niet controleren. Open de oorspronkelijke link later opnieuw.');
  }
  popup(available===1?'Eenmalig ophalen':'Inhoud ophalen','<p>'+(available===1?'Na het ophalen vervalt deze link.':'Je kunt de inhoud nog maximaal '+available+' keer ophalen.')+' Kopieer de inhoud voordat je het venster sluit.</p><button class="primary" id="read">Nu ophalen</button>');
+ el('read').focus();
  el('read').onclick=async function(){
   const ticket=++action;this.disabled=true;this.textContent='Ophalen…';
   try{
