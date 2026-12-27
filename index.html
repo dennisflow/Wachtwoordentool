@@ -1,4 +1,4 @@
-<!doctype html><html lang="nl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-lbvI9Gj5cVzgMqLlndfpQ3FY1YXK/dLTifZUFZLNQNw=' 'sha256-GoRCH0AqvRKmx8fGIeJNhjgzmE3GwMedM7fwug25Xjg='; form-action 'none'; base-uri 'none'">
+<!doctype html><html lang="nl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-lbvI9Gj5cVzgMqLlndfpQ3FY1YXK/dLTifZUFZLNQNw=' 'sha256-Tit5hZy5iuB0sK/zqnF/bRXL7AY4xKSeJrntbu3rSCc='; form-action 'none'; base-uri 'none'">
 <meta name="robots" content="noindex,nofollow,noarchive"><title>Wachtwoordentool</title>
 
 <link rel="stylesheet" href="./huisstijl/huisstijl.css">
@@ -20,7 +20,7 @@
 <div id="words" hidden><div class="row"><label for="sep">Scheidingsteken</label><select id="sep"><option value=".">Punt (.)</option><option value="_">Underscore (_)</option><option value="-" selected>Koppelteken (-)</option></select></div>
 </div></div>
 </article>
-<footer id="toolFooter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6"/></svg> Je browser versleutelt de inhoud voordat je die deelt.<span class="tool-version">Versie 2.26</span></footer></main>
+<footer id="toolFooter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6"/></svg> Je browser versleutelt de inhoud voordat je die deelt.<span class="tool-version">Versie 2.27</span></footer></main>
 <dialog id="modal" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2><button class="plain" id="close" aria-label="Sluiten">✕</button></div><div id="body"></div></dialog><!-- zxcvbn 4.4.2 (MIT)
 Copyright (c) 2012-2016 Dan Wheeler and Dropbox, Inc.
 
@@ -249,7 +249,7 @@ const utf=s=>new TextEncoder().encode(s);
 async function request(path,data){
  const response=await fetch(path,{method:'POST',mode:'same-origin',credentials:'omit',
  headers:{'Content-Type':'application/json','X-Requested-With':'JSONHttpRequest'},
- body:JSON.stringify(data),redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(15000)});
+ body:JSON.stringify(data),redirect:'error',referrerPolicy:'strict-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});
  if(!response.ok){
   const details=[410,429].includes(response.status)?await response.json().catch(()=>null):null;
   throw Object.assign(new Error('Geen gegevens'),{status:response.status,reason:details?.reason,retry:Number(response.headers.get("Retry-After"))});
