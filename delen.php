@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Intraflow Wachtwoordentool 2.1. PHP 8.2+. No external dependencies.
+// Intraflow Wachtwoordentool 2.2. PHP 8.2+. No external dependencies.
 // Optional absolute, private directory outside the web root.
 const STORAGE_DIR = '';
 const TTL = ['5min'=>300,'10min'=>600,'1hour'=>3600,'1day'=>86400,'1week'=>604800];
@@ -57,15 +57,16 @@ try {
         if (!$host || ($origin !== 'https://'.$host && !($local && $origin === 'http://'.$host))
             || ($_SERVER['HTTP_X_REQUESTED_WITH']??'') !== 'JSONHttpRequest'
             || ($_SERVER['CONTENT_TYPE']??'') !== 'application/json') reply(403);
-        if ((int)($_SERVER['CONTENT_LENGTH']??0)>1024) reply(413);
-        $body = file_get_contents('php://input',false,null,0,1025);
-        if ($body===false || strlen($body)>1024) reply(413);
+        if ((int)($_SERVER['CONTENT_LENGTH']??0)>17000) reply(413);
+        $body = file_get_contents('php://input',false,null,0,17001);
+        if ($body===false || strlen($body)>17000) reply(413);
         $input = json_decode($body,true,5);
         if (!is_array($input)) reply(400);
         $root = $_SERVER['DOCUMENT_ROOT'];
         $op = $_GET['op']??'';
         if ($op==='create') {
-            if (count($input)!==3 || !encoded($input['iv']??null,12,12) || !encoded($input['ct']??null,17,192)
+            $uses = $input['uses'] ?? 1;
+            if (array_diff(array_keys($input),['uses','iv','ct','expire']) || !is_int($uses) || $uses<1 || $uses>100 || !encoded($input['iv']??null,12,12) || !encoded($input['ct']??null,17,12032)
                 || !is_string($input['expire']??null) || !isset(TTL[$input['expire']])) reply(400);
         } elseif ($op==='read' || $op==='status') {
             if (count($input)!==1 || !is_string($input['id']??null) || !preg_match('/^[a-f0-9]{48}$/D',$input['id'])) reply(400);
@@ -90,10 +91,11 @@ try {
     if ($op==='create') {
         $minute = intdiv($now,60);
         if ($minute!==$state['minute']) { $state['minute']=$minute; $state['count']=0; }
-        if ($state['count']>=60 || count($state['links'])>=2500) $status=429;
+        $bytes = array_sum(array_map('strlen',array_column($state['links'],'ct')));
+        if ($bytes+strlen($input['ct'])>4000000 || $state['count']>=60 || count($state['links'])>=2500) $status=429;
         else {
             $id = bin2hex(random_bytes(24));
-            $state['links'][$id] = ['until'=>$now+TTL[$input['expire']],'iv'=>$input['iv'],'ct'=>$input['ct']];
+            $state['links'][$id] = ['remaining'=>$uses,'until'=>$now+TTL[$input['expire']],'iv'=>$input['iv'],'ct'=>$input['ct']];
             $state['count']++;
             $result=['id'=>$id]; $status=201; $dirty=true;
         }
@@ -101,10 +103,13 @@ try {
         $id=$input['id'];
         if (!isset($state['links'][$id])) $status=410;
         elseif ($op==='status') {
-            $result=['seconds'=>$state['links'][$id]['until']-$now];
+            $result=['remaining'=>$state['links'][$id]['remaining']??1,'seconds'=>$state['links'][$id]['until']-$now];
         } else {
             $result=$state['links'][$id];
-            unset($state['links'][$id],$result['until']);
+            unset($result['until']);
+            $result['remaining']=($result['remaining']??1)-1;
+            if ($result['remaining']===0) unset($state['links'][$id]);
+            else $state['links'][$id]['remaining']=$result['remaining'];
             $dirty=true;
         }
     }
