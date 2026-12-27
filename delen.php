@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Intraflow Wachtwoordentool 2.5. PHP 8.2+. No external dependencies.
+// Wachtwoordentool 2.24. PHP 8.2+. No external dependencies.
 // Optional absolute, private directory outside the web root.
 const STORAGE_DIR = '';
 const TTL = ['5min'=>300,'10min'=>600,'1hour'=>3600,'1day'=>86400,'1week'=>604800];
@@ -28,7 +28,41 @@ function storage(string $root): string {
     $root = realpath($root);
     $app = realpath(__DIR__);
     if (!$root || !$app || $root === dirname($root)) reply(503);
-    $dir = STORAGE_DIR ?: dirname($root) . '/.intraflow-' . substr(hash('sha256',$app),0,20);
+    $dir = STORAGE_DIR;
+    if ($dir === '') {
+        $suffix = substr(hash('sha256',$app),0,20);
+        $parent = dirname($root);
+        $dir = $parent . '/.wwt-' . $suffix;
+        $old = $parent . '/.intraflow-' . $suffix;
+        if (is_link($dir) || is_link($old)) reply(503);
+        if (is_dir($old)) {
+            // On Unix, move the directory with its existing lock held. On Windows,
+            // an open lock file itself prevents the directory from being renamed.
+            $guard = null;
+            if (PHP_OS_FAMILY !== 'Windows') {
+                $guard = @fopen($old.'/lock','c');
+                if ($guard && !flock($guard,LOCK_EX)) reply(503);
+            }
+            clearstatcache(true);
+            if (is_dir($old)) {
+                if ($guard === false || is_link($old) || is_link($dir)) reply(503);
+                if (file_exists($dir)) {
+                    // Do not silently overwrite or merge two stores.
+                    if (file_exists($old.'/state.json')) reply(503);
+                } elseif (!@rename($old,$dir)) {
+                    clearstatcache(true);
+                    // A concurrent request may have completed the rename.
+                    if (!is_dir($dir)) {
+                        if (!is_dir($old)) reply(503);
+                        // Hosting allows reads/writes but may forbid a rename.
+                        $dir = $old;
+                    }
+                }
+            } elseif (!is_dir($dir)) reply(503);
+            if ($guard) fclose($guard);
+            clearstatcache(true);
+        }
+    }
     if (!is_dir($dir) && !@mkdir($dir,0700) && !is_dir($dir)) reply(503);
     $real = realpath($dir);
     if (!$real || str_starts_with($real.DIRECTORY_SEPARATOR,$root.DIRECTORY_SEPARATOR)
