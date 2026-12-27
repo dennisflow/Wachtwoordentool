@@ -1,0 +1,113 @@
+<?php
+declare(strict_types=1);
+// Intraflow Wachtwoordtool 2.0. PHP 8.2+. No external dependencies.
+// Optional absolute, private directory outside the web root.
+const STORAGE_DIR = '';
+const TTL = ['5min'=>300,'10min'=>600,'1hour'=>3600,'1day'=>86400,'1week'=>604800];
+ini_set('display_errors','0');
+umask(0077);
+$cli = PHP_SAPI === 'cli';
+if (!$cli) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+    header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+}
+function reply(int $status, array $data = []): never {
+    if (PHP_SAPI === 'cli') exit($status === 200 ? 0 : 1);
+    http_response_code($status);
+    echo json_encode((object)$data);
+    exit;
+}
+function encoded(mixed $value, int $min, int $max): bool {
+    if (!is_string($value)) return false;
+    $raw = base64_decode($value,true);
+    return $raw !== false && strlen($raw) >= $min && strlen($raw) <= $max && base64_encode($raw) === $value;
+}
+function storage(string $root): string {
+    $root = realpath($root);
+    $app = realpath(__DIR__);
+    if (!$root || !$app || $root === dirname($root)) reply(503);
+    $dir = STORAGE_DIR ?: dirname($root) . '/.intraflow-' . substr(hash('sha256',$app),0,20);
+    if (!is_dir($dir) && !@mkdir($dir,0700) && !is_dir($dir)) reply(503);
+    $real = realpath($dir);
+    if (!$real || str_starts_with($real.DIRECTORY_SEPARATOR,$root.DIRECTORY_SEPARATOR)
+        || !is_writable($real) || is_link($dir)) reply(503);
+    return $real;
+}
+function saveState(string $dir, array $state): void {
+    $json = json_encode($state,JSON_THROW_ON_ERROR);
+    $tmp = $dir.'/pending';
+    if (file_put_contents($tmp,$json) !== strlen($json) || !rename($tmp,$dir.'/state.json')) {
+        @unlink($tmp);
+        reply(503);
+    }
+}
+try {
+    if ($cli) {
+        if (($argv[1]??'') !== 'cleanup' || empty($argv[2])) reply(400);
+        $root = $argv[2];
+        $op = 'cleanup';
+    } else {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') reply(405);
+        $host = $_SERVER['HTTP_HOST'] ?? '';
+        $local = in_array($_SERVER['REMOTE_ADDR']??'',['127.0.0.1','::1'],true)
+            && preg_match('/^(localhost|127\.0\.0\.1)(:[0-9]+)?$/D',$host);
+        $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+        if (!$host || ($origin !== 'https://'.$host && !($local && $origin === 'http://'.$host))
+            || ($_SERVER['HTTP_X_REQUESTED_WITH']??'') !== 'JSONHttpRequest'
+            || ($_SERVER['CONTENT_TYPE']??'') !== 'application/json') reply(403);
+        if ((int)($_SERVER['CONTENT_LENGTH']??0)>1024) reply(413);
+        $body = file_get_contents('php://input',false,null,0,1025);
+        if ($body===false || strlen($body)>1024) reply(413);
+        $input = json_decode($body,true,5);
+        if (!is_array($input)) reply(400);
+        $root = $_SERVER['DOCUMENT_ROOT'];
+        $op = $_GET['op']??'';
+        if ($op==='create') {
+            if (count($input)!==3 || !encoded($input['iv']??null,12,12) || !encoded($input['ct']??null,17,192)
+                || !is_string($input['expire']??null) || !isset(TTL[$input['expire']])) reply(400);
+        } elseif ($op==='read') {
+            if (count($input)!==1 || !is_string($input['id']??null) || !preg_match('/^[a-f0-9]{48}$/D',$input['id'])) reply(400);
+        } else reply(400);
+    }
+    $dir = storage($root);
+    // Keep the lock on a separate inode across atomic file replacement.
+    $lock = fopen($dir.'/lock','c');
+    if (!$lock || !flock($lock,LOCK_EX)) reply(503);
+    $file = $dir.'/state.json';
+    $state = is_file($file) ? json_decode(file_get_contents($file),true,8,JSON_THROW_ON_ERROR)
+                            : ['links'=>[],'minute'=>0,'count'=>0];
+    if (!is_array($state['links']??null)) reply(503);
+    $now = time();
+    $before = count($state['links']);
+    foreach ($state['links'] as $name=>$item) {
+        if ($item['until'] <= $now) unset($state['links'][$name]);
+    }
+    $dirty = count($state['links'])!==$before;
+    $status = 200;
+    $result = [];
+    if ($op==='create') {
+        $minute = intdiv($now,60);
+        if ($minute!==$state['minute']) { $state['minute']=$minute; $state['count']=0; }
+        if ($state['count']>=60 || count($state['links'])>=2500) $status=429;
+        else {
+            $id = bin2hex(random_bytes(24));
+            $state['links'][$id] = ['until'=>$now+TTL[$input['expire']],'iv'=>$input['iv'],'ct'=>$input['ct']];
+            $state['count']++;
+            $result=['id'=>$id]; $status=201; $dirty=true;
+        }
+    } elseif ($op==='read') {
+        $id=$input['id'];
+        if (!isset($state['links'][$id])) $status=410;
+        else {
+            $result=$state['links'][$id];
+            unset($state['links'][$id],$result['until']);
+            $dirty=true;
+        }
+    }
+    if ($dirty) saveState($dir,$state);
+    flock($lock,LOCK_UN);
+    fclose($lock);
+    reply($status,$result);
+} catch (Throwable $e) { reply(503); }

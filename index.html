@@ -1,5 +1,5 @@
-<!doctype html><html lang="nl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-<title>Wachtwoordtool | Intraflow</title>
+<!doctype html><html lang="nl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-ZdDsTbPGlVC5eO0GMAGIanpmG2msNG0XzYroUOS6ss4='; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex,nofollow,noarchive"><title>Wachtwoordtool | Intraflow</title>
 <style>
 *{box-sizing:border-box}body{--ink:#021400;--mint:#f1fff0;--sage:#b1c5a4;--clay:#d68c6f;--line:#dae3d8;margin:0;color:var(--ink);font:16px/1.5 Roboto,Arial,sans-serif;background:linear-gradient(var(--mint) 385px,#f8faf7 385px);min-height:100vh}
 header{background:white}nav,.row,.brand,button,label,.meter,footer{display:flex;align-items:center;gap:10px}nav,.row{justify-content:space-between}nav,main{width:min(92%,960px);margin:auto}nav{height:76px}.brand{font-size:24px;letter-spacing:-.035em}button,select{font:inherit;font-weight:bold;color:inherit;background:white;border:1px solid var(--line);border-radius:8px;cursor:pointer;padding:10px 16px;justify-content:center;min-height:44px}button:hover,select:hover{background:#edf4eb}button:active{transform:translateY(1px)}:focus-visible{outline:3px solid #995036;outline-offset:3px}.plain{background:none;border:none;padding:8px}.primary{background:var(--ink);color:white;border-color:var(--ink)}.primary:hover{background:#26452a}
@@ -23,7 +23,7 @@ textarea{width:100%;height:100px;padding:12px;border:1px solid var(--sage);borde
 <div class="options" id="chars"><label><input type="checkbox" checked>Hoofdletters <small>A–Z</small></label><label><input type="checkbox" checked>Kleine letters <small>a–z</small></label><label><input type="checkbox" checked>Cijfers <small>0–9</small></label><label><input type="checkbox" checked>Symbolen <small>!@#</small></label></div>
 <div class="row" id="words" hidden><label for="sep">Scheidingsteken</label><select id="sep"><option value="-">Streepje</option><option value=" ">Spatie</option><option value=".">Punt</option></select></div></div>
 <div class="row bottom"><button id="again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M21 10A9 9 0 0 0 4 8M3 14a9 9 0 0 0 17 2"/></svg> <span>Nieuw wachtwoord</span></button><button class="plain" id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14l4-4M9 11l-4 4a4 4 0 0 0 6 6l4-4M15 13l4-4a4 4 0 0 0-6-6L9 7"/></svg> Veilig delen </button></div></article>
-<footer><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6"/></svg> Je wachtwoord wordt lokaal in je browser gemaakt. Deze pagina slaat het niet op.</footer></main>
+<footer><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6"/></svg> Je wachtwoord wordt lokaal in je browser gemaakt. Alleen bij delen wordt het versleuteld verstuurd.</footer></main>
 <dialog id="modal" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2><button class="plain" id="close" aria-label="Sluiten">✕</button></div><div id="body"></div></dialog><script>
 'use strict';
 const el=id=>document.getElementById(id),range=el('length'),boxes=[...document.querySelectorAll('#chars input')],sets=['ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz','0123456789','!@#$%&*+-=?_'];
@@ -54,48 +54,27 @@ function popup(title,html){el('heading').textContent=title;el('body').innerHTML=
 el('close').onclick=()=>el('modal').close();
 el('help').onclick=()=>popup('Hoe werkt het?','<p>Kies een wachtwoord met losse tekens of een wachtzin met willekeurige woorden. Pas de lengte aan en kopieer het resultaat. Elke wijziging maakt een nieuwe combinatie.</p><p>De sterkte is een schatting op basis van de lengte en het aantal mogelijke tekens of woorden. De wachtzin gebruikt willekeurige woorden. Kies meer woorden voor een sterkere wachtzin.</p><p><small>Bron voor de woordenlijst: <a href="https://github.com/OpenTaal/opentaal-wordlist" target="_blank" rel="noreferrer">Nederlandse woordenlijst van OpenTaal</a> (selectie van 4 tot 8 letters, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>).</small></p><p>Genereren werkt offline. Eenmalig delen werkt alleen online met een aangesloten deeldienst. Alleen als je een link maakt, verstuurt de tool het versleutelde resultaat.</p>');
 
-// Een zelfstandige server markeert zijn eigen pagina via een meta-tag.
-const own = !!document.querySelector('meta[name="intraflow-server"]');
-const bin = !own && location.origin==='https://wachtwoord.intraflow.nl';
+const own=location.protocol==='https:'||location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname);
 const bytes=n=>crypto.getRandomValues(new Uint8Array(n));
 const b64=data=>btoa(String.fromCharCode(...new Uint8Array(data)));
 const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const utf=s=>new TextEncoder().encode(s);
-function base58(data){
- const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
- let n=0n, out='';
- for(const x of data)n=n*256n+BigInt(x);
- while(n){out=alphabet[Number(n%58n)]+out;n/=58n}
- for(const x of data){if(x)break;out='1'+out}
- return out
-}
 async function request(path,data){
  const response=await fetch(path,{method:'POST',mode:'same-origin',credentials:'omit',
  headers:{'Content-Type':'application/json','X-Requested-With':'JSONHttpRequest'},
  body:JSON.stringify(data),redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(15000)});
- if(!response.ok)throw new Error('Geen gegevens');
+ if(!response.ok)throw Object.assign(new Error('Geen gegevens'),{status:response.status});
  return response.json()
 }
 async function makeLink(text,expire){
  const key=bytes(32);
- if(bin){
-  // PrivateBin v2, platte tekst, geen discussie, verwijderen na lezen.
-  const iv=bytes(16),salt=bytes(8);
-  const adata=[[b64(iv),b64(salt),100000,256,128,'aes','gcm','none'],'plaintext',0,1];
-  const material=await crypto.subtle.importKey('raw',key,'PBKDF2',false,['deriveKey']);
-  const aes=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt']);
-  const ct=b64(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:utf(JSON.stringify(adata))},aes,utf(JSON.stringify({paste:text}))));
-  const res=await request('/',{v:2,adata,ct,meta:{expire}});
-  if(res.status!==0 || !/^[a-f0-9]{16}$/.test(res.id))throw Error();
-  return location.origin+'/?'+res.id+'#-'+base58(key)
- }
  if(!own)throw Error();
  const iv=bytes(12);
  const aes=await crypto.subtle.importKey('raw',key,'AES-GCM',false,['encrypt']);
  const ct=b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},aes,utf(text)));
- const {id}=await request('/api/create',{iv:b64(iv),ct,expire});
+ const {id}=await request('./delen.php?op=create',{iv:b64(iv),ct,expire});
  if(!/^[a-f0-9]{48}$/.test(id))throw Error();
- return location.origin+'/#open='+id+'.'+b64(key)
+ return location.origin+location.pathname+'#open='+id+'.'+b64(key).slice(0,-1).replaceAll('+','-').replaceAll('/','_')
 }
 function resultBox(title,label,value,notice){
  popup(title,'<p></p><textarea id="result" readonly spellcheck="false" autocomplete="off"></textarea><button class="primary" id="copyResult"></button>');
@@ -105,34 +84,35 @@ function resultBox(title,label,value,notice){
  btn.onclick=async()=>{try{await navigator.clipboard.writeText(field.value);btn.textContent='Gekopieerd'}catch{field.select();btn.textContent='Gebruik handmatig kopiëren'}}
 }
 const modal=el('modal');
+if(window.top!==window.self)document.body.replaceChildren();
 let action=0;
 modal.addEventListener('close',()=>{action++;el('body').replaceChildren()});
 el('share').onclick=()=>{
- if(!own&&!bin)return popup('Veilig delen','<p>Je kunt hier offline wachtwoorden en wachtzinnen maken. Voor een eenmalige link heb je de online versie met een aangesloten deeldienst nodig.</p><p>Er is niets verstuurd.</p>');
+ if(!own)return popup('Veilig delen','<p>Je kunt hier offline wachtwoorden en wachtzinnen maken. Voor een eenmalige link heb je de online versie met een aangesloten deeldienst nodig.</p><p>Er is niets verstuurd.</p>');
  if(!crypto.subtle)return popup('Veilig delen','<p>Open deze pagina via HTTPS om te delen.</p>');
- popup('Veilig delen','<p>Je browser versleutelt het resultaat. '+(bin?'PrivateBin op wachtwoord.intraflow.nl':'De eigen server van deze tool')+' bewaart het versleuteld tot de eerste keer ophalen of het verstrijken van de termijn.</p><label for="expiry">Link maximaal geldig</label><select id="expiry"><option value="5min">5 minuten</option><option value="10min">10 minuten</option><option selected value="1hour">1 uur</option><option value="1day">1 dag</option><option value="1week">1 week</option></select><p>Iedereen met de volledige link kan het resultaat ophalen. Deel hem alleen met de ontvanger.</p><button class="primary" id="send">Eenmalige link maken</button>');
+ popup('Veilig delen','<p>Je browser versleutelt het resultaat. De server van Intraflow bewaart het versleuteld tot de eerste keer ophalen of het verstrijken van de termijn.</p><label for="expiry">Link maximaal geldig</label><select id="expiry"><option value="5min">5 minuten</option><option value="10min">10 minuten</option><option selected value="1hour">1 uur</option><option value="1day">1 dag</option><option value="1week">1 week</option></select><p>Iedereen met de volledige link kan het resultaat ophalen. Deel hem alleen met de ontvanger.</p><button class="primary" id="send">Eenmalige link maken</button>');
  el('send').onclick=async function(){
   const ticket=++action;this.disabled=true;this.textContent='Link maken…';
   try{
    const url=await makeLink(current,el('expiry').value);
    if(ticket===action&&modal.open)resultBox('Eenmalige link','Link kopiëren',url,'Kopieer de volledige link voordat je dit venster sluit. Open de link niet zelf.')
-  }catch{if(ticket===action&&modal.open)popup('Geen link ontvangen','<p>De deeldienst gaf geen geldige reactie. Wacht even en probeer het later opnieuw. Je kunt de generator blijven gebruiken.</p>')}
+  }catch(e){if(ticket===action&&modal.open)popup('Geen link ontvangen',e.status===429?'<p>Er zijn te veel links aangemaakt. Probeer het later opnieuw.</p>':e.status===503?'<p>De opslag is niet beschikbaar. Laat de beheerder de privémap en schrijfrechten controleren.</p>':'<p>De deeldienst gaf geen geldige reactie. Wacht even en probeer het later opnieuw. Je kunt de generator blijven gebruiken.</p>')}
  }
 };
 function receive(){
  if(!own||!location.hash.startsWith('#open='))return;
- const match=/^#open=([a-f0-9]{48})\.([A-Za-z0-9+/]{43}=)$/.exec(location.hash);
- history.replaceState(null,'','/');
+ const match=/^#open=([a-f0-9]{48})\.([A-Za-z0-9_-]{43})$/.exec(location.hash);
+ history.replaceState(null,'',location.pathname);
  if(!match)return popup('Ongeldige link','<p>Vraag de afzender om de volledige link.</p>');
  popup('Eenmalig ophalen','<p>Na het ophalen vervalt deze link. Kopieer het resultaat voordat je het venster sluit.</p><button class="primary" id="read">Nu ophalen</button>');
  el('read').onclick=async function(){
   const ticket=++action;this.disabled=true;this.textContent='Ophalen…';
   try{
-   const aes=await crypto.subtle.importKey('raw',un64(match[2]),'AES-GCM',false,['decrypt']);
-   const {iv,ct}=await request('/api/read',{id:match[1]});
+   const aes=await crypto.subtle.importKey('raw',un64(match[2].replaceAll('-','+').replaceAll('_','/')+'='),'AES-GCM',false,['decrypt']);
+   const {iv,ct}=await request('./delen.php?op=read',{id:match[1]});
    const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(iv)},aes,un64(ct));
    if(ticket===action&&modal.open)resultBox('Ontvangen wachtwoord','Kopiëren',new TextDecoder().decode(data),'De link is verbruikt. Kopieer het resultaat nu.')
-  }catch{if(ticket===action&&modal.open)popup('Ophalen niet gelukt','<p>De link is ongeldig, verlopen of al gebruikt, of de server is niet bereikbaar.</p>')}
+  }catch(e){if(ticket===action&&modal.open)popup('Ophalen niet gelukt',e.status===410?'<p>Deze link is verlopen, al gebruikt of bestaat niet. Vraag de afzender om een nieuwe link.</p>':'<p>De link is ongeldig, verlopen of al gebruikt, of de server is niet bereikbaar.</p>')}
  }
 }
 window.addEventListener('pagehide',()=>{modal.close();el('body').replaceChildren()});
