@@ -4,8 +4,8 @@ Genereer wachtwoorden en wachtzinnen in je browser. Met **Veilig delen** maak je
 
 ## Downloaden
 
-- [Volledige installatie 2.28](releases/Wachtwoordentool-2.28.zip) met de standaardhuisstijl van Intraflow en de installatiehandleiding.
-- [Update 2.28](releases/Wachtwoordentool-2.28-update.zip) met de technische bestanden en de updatehandleiding. Je bestaande huisstijl blijft behouden.
+- [Volledige installatie 2.28](https://github.com/dennisflow/Wachtwoordentool/releases/download/v2.28/Wachtwoordentool-2.28.zip) met de standaardhuisstijl van Intraflow en de installatiehandleiding.
+- [Update 2.28](https://github.com/dennisflow/Wachtwoordentool/releases/download/v2.28/Wachtwoordentool-2.28-update.zip) met de technische bestanden en de updatehandleiding. Je bestaande huisstijl blijft behouden.
 
 ## Installeren
 
