@@ -1,0 +1,81 @@
+/* Bewaar deze hele map bij updates. Afbeeldingen staan naast huisstijl.css.
+   Kies bij een logo met tekst voor --toon-naam: "nee".
+   De kleuren van het slot staan bovenaan in illustratie.svg. */
+:root {
+  --bedrijfsnaam: "Intraflow";
+  --titel: "Wachtwoordentool";
+  --toon-naam: "ja";
+  --toon-illustratie: "ja";
+  --logo: "logo.svg";
+  --favicon: "favicon.svg";
+  --illustratie: "illustratie.svg";
+  --logo-breedte: 44px;
+  --logo-hoogte: 44px;
+  --lettertype: Roboto, Arial, sans-serif;
+  --codeletter: Consolas, monospace;
+  --knop-radius: 9px;
+
+  /* Basiskleuren: tekst, lichte achtergrond, groen, accent en lijnen */
+  --ink: #021400;
+  --mint: #f1fff0;
+  --sage: #b1c5a4;
+  --clay: #d68c6f;
+  --line: #dae3d8;
+  --kopvlak: #ffffff;
+  --koptekst: var(--ink);
+  --kaart: #ffffff;
+
+  /* Knoppen */
+  --primair: var(--ink);
+  --primair-tekst: white;
+  --nieuw-tekst: var(--ink);
+  --kopieer-tekst: white;
+  --delen: var(--sage);
+  --delen-tekst: var(--ink);
+  --schijf-knop: white;
+  --pagina: #f8faf7;
+  --hover: #edf4eb;
+  --focus: #995036;
+  --primair-hover: #26452a;
+  --tab: #516052;
+  --resultaat: #f6faf5;
+  --symbolen: #a04727;
+  --cijfers: #28725d;
+  --subtekst: #465547;
+  --meter: #dde7da;
+  --toelichting: #5d6c5e;
+  --nieuw: #ce786b;
+  --nieuw-hover: #da8c80;
+  --kopieer: #000;
+  --kopieer-hover: #262626;
+  --delen-hover: #9fb892;
+  --badge: #f0d6cc;
+  --paneel: #f4f7f2;
+  --bijschrift: #50634c;
+  --schijf: #10270e;
+  --schijf-midden: #244220;
+  --rol-rand: #92ae83;
+  --rol-licht: #e1f3d9;
+  --rol-midden: #efffe9;
+  --rol-schaduw: #e0f0d8;
+  --rol-streep: #26412650;
+  --schild: #395c33;
+  --foutvlak: #fff0ef;
+  --foutrand: #efbcb6;
+  --fouttekst: #4b211c;
+  --fouttitel: #882e24;
+  --foutknop: #7a2c25;
+  --foutknopvlak: #f9deda;
+  --modus: #eff4ed;
+  --placeholder: #596858;
+  --schaduw: #1838190b;
+  --overlay: #02140070;
+  --selectieschaduw: #02140020;
+  --rol-tekst: #071803;
+  --schijf-tekst: #e4f2dc;
+  --zwak: #bd5236;
+  --redelijk: #cb872a;
+  --sterk: #53834e;
+  --zeer-sterk: #30714a;
+}
+
