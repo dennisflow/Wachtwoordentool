@@ -79,3 +79,57 @@
   --zeer-sterk: #30714a;
 }
 
+/* Wachtwoordentool | Indeling en voettekst */
+body { background: linear-gradient(var(--mint) 345px,var(--pagina) 345px); font-size:17px }
+header { border-bottom:1px solid var(--line) }
+nav { min-height:86px }
+.brand img { display:block }
+#help { color:var(--primair); font-size:16px; gap:8px }
+.hero { padding:34px 0 32px }
+h1 { font-size:clamp(36px,5.3vw,56px); letter-spacing:-.036em }
+.hero p { font-size:20px; line-height:1.35; color:var(--ink); max-width:70%; margin-top:8px }
+.art { width:24%; right:2% }
+article,dialog { box-shadow:0 12px 36px var(--schaduw); border-radius:18px }
+article { padding:28px 36px 30px }
+.tabs button { font-size:18px; gap:9px }
+.tabs [aria-pressed=true],.mode button[aria-pressed=true] { color:var(--primair) }
+.tabs [aria-pressed=true] { border-color:var(--primair) }
+.mode { margin-top:18px }
+.mode button { font-size:16px }
+.result { border-color:var(--line) }
+#eye,footer svg,.notice svg { color:var(--primair) }
+#share { border-color:var(--sage) }
+#share:hover:not(:disabled) { border-color:var(--clay) }
+input { accent-color:var(--primair) }
+.count { color:var(--primair-hover) }
+.settings { margin-top:21px; padding-top:20px }
+.options label { color:var(--ink) }
+small,.meter,footer,#tip { font-size:15px }
+footer { padding:20px 0 30px; gap:7px; flex-wrap:wrap }
+dialog h2 { line-height:1.15 }
+@media(max-width:850px) {
+  .hero p { font-size:18px }
+  .art { width:27%; right:0 }
+  article { padding:25px 22px }
+  .tabs { gap:15px }
+}
+@media(max-width:620px) {
+  nav { min-height:72px }
+  .brand img { max-width:36px; max-height:36px }
+  #help { font-size:14px; padding:4px; gap:5px }
+  #help svg { width:17px }
+  .hero { padding:25px 0 24px }
+  h1 { font-size:clamp(30px,8.7vw,41px) }
+  .hero p { max-width:none; font-size:17px }
+  article { padding:19px 14px }
+  .tabs { gap:4px }
+  .tabs button { font-size:clamp(14px,4vw,16px); padding-inline:4px; gap:5px }
+  .mode button { font-size:15px }
+  .meter,small { font-size:14px }
+  .options { font-size:16px }
+  footer { display:grid; grid-template-columns:20px 1fr; font-size:14px; align-items:start }
+}
+@media(max-width:350px) {
+  #help svg { display:none }
+  .meter { font-size:13px }
+}

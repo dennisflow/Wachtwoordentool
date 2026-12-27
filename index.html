@@ -72,7 +72,15 @@ dialog.linkError{background:var(--foutvlak);border:1px solid var(--foutrand);col
 
 .brand{min-width:0;overflow-wrap:anywhere}.brand img{width:var(--logo-breedte,44px);height:var(--logo-hoogte,44px);object-fit:contain}.brand span:empty{display:none}#help{flex:none}#brandTitle{font-weight:inherit}h1{max-width:71%;overflow-wrap:anywhere}.hero:has(.art[hidden]) h1,.hero:has(.art[hidden]) p{max-width:none}@media(max-width:620px){h1{max-width:none}.brand{font-size:clamp(16px,4.7vw,20px)}}
 </style>
-<link rel="stylesheet" href="./huisstijl/huisstijl.css"></head><body>
+<link rel="stylesheet" href="./huisstijl/huisstijl.css"><style>
+/* Oudere huisstijlen voegen zelf een vast versienummer toe. */
+#toolFooter::after{content:none}
+.tool-version{font-size:13px;white-space:nowrap;border-left:1px solid var(--sage);margin-left:6px;padding-left:13px;color:var(--tab)}
+@media(max-width:620px){
+ footer{display:grid;grid-template-columns:20px 1fr}
+ .tool-version{grid-column:2;padding:0;border:0;margin:0}
+}
+</style></head><body>
 <header><nav><strong class="brand"><img id="brandLogo" hidden alt=""><span id="brandName"></span></strong><button class="plain" id="help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.1"/></svg> Hoe werkt het?</button></nav></header>
 <main><div class="hero"><h1><b id="brandTitle">Wachtwoordentool</b><span>.</span></h1><p>Maak een wachtwoord of wachtzin, of deel een bericht via een tijdelijke link.</p>
 <img class="art" hidden alt=""></div>
@@ -90,7 +98,7 @@ dialog.linkError{background:var(--foutvlak);border:1px solid var(--foutrand);col
 <div id="words" hidden><div class="row"><label for="sep">Scheidingsteken</label><select id="sep"><option value=".">Punt (.)</option><option value="_">Underscore (_)</option><option value="-" selected>Koppelteken (-)</option></select></div>
 </div></div>
 </article>
-<footer><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6"/></svg> Je browser versleutelt de inhoud voordat je die deelt.</footer></main>
+<footer id="toolFooter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6"/></svg> Je browser versleutelt de inhoud voordat je die deelt.<span class="tool-version">Versie 2.22</span></footer></main>
 <dialog id="modal" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2><button class="plain" id="close" aria-label="Sluiten">✕</button></div><div id="body"></div></dialog><!-- zxcvbn 4.4.2 (MIT)
 Copyright (c) 2012-2016 Dan Wheeler and Dropbox, Inc.
 
