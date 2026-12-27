@@ -1,4 +1,4 @@
-<!doctype html><html lang="nl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-lbvI9Gj5cVzgMqLlndfpQ3FY1YXK/dLTifZUFZLNQNw=' 'sha256-eHJzpWyCvNxynv0k23Cc5TIGxcs/ppZ5Q6n0/Av31h4='; form-action 'none'; base-uri 'none'">
+<!doctype html><html lang="nl"><head><meta name="referrer" content="no-referrer"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'sha256-lbvI9Gj5cVzgMqLlndfpQ3FY1YXK/dLTifZUFZLNQNw=' 'sha256-GoRCH0AqvRKmx8fGIeJNhjgzmE3GwMedM7fwug25Xjg='; form-action 'none'; base-uri 'none'">
 <meta name="robots" content="noindex,nofollow,noarchive"><title>Wachtwoordentool</title>
 
 <link rel="stylesheet" href="./huisstijl/huisstijl.css">
@@ -20,7 +20,7 @@
 <div id="words" hidden><div class="row"><label for="sep">Scheidingsteken</label><select id="sep"><option value=".">Punt (.)</option><option value="_">Underscore (_)</option><option value="-" selected>Koppelteken (-)</option></select></div>
 </div></div>
 </article>
-<footer id="toolFooter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6"/></svg> Je browser versleutelt de inhoud voordat je die deelt.<span class="tool-version">Versie 2.25</span></footer></main>
+<footer id="toolFooter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6"/></svg> Je browser versleutelt de inhoud voordat je die deelt.<span class="tool-version">Versie 2.26</span></footer></main>
 <dialog id="modal" aria-labelledby="heading"><div class="row"><h2 id="heading"></h2><button class="plain" id="close" aria-label="Sluiten">✕</button></div><div id="body"></div></dialog><!-- zxcvbn 4.4.2 (MIT)
 Copyright (c) 2012-2016 Dan Wheeler and Dropbox, Inc.
 
@@ -251,10 +251,15 @@ async function request(path,data){
  headers:{'Content-Type':'application/json','X-Requested-With':'JSONHttpRequest'},
  body:JSON.stringify(data),redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(15000)});
  if(!response.ok){
-  const details=response.status===410?await response.json().catch(()=>null):null;
-  throw Object.assign(new Error('Geen gegevens'),{status:response.status,reason:details?.reason});
+  const details=[410,429].includes(response.status)?await response.json().catch(()=>null):null;
+  throw Object.assign(new Error('Geen gegevens'),{status:response.status,reason:details?.reason,retry:Number(response.headers.get("Retry-After"))});
  }
  return response.json()
+}
+function waitMessage(e){
+ if(e.reason==='capacity')return 'De opslag voor deellinks is vol. Probeer het later opnieuw.';
+ const seconds=Number.isSafeInteger(e.retry)&&e.retry>0&&e.retry<=3600?e.retry:60;
+ return 'Te veel aanvragen. Probeer het over '+seconds+(seconds===1?' seconde.':' seconden.')
 }
 async function makeLink(text,expire,uses){
  const key=bytes(32);
@@ -388,7 +393,7 @@ el('share').onclick=()=>{
   try{
    const url=await makeLink(writing?'\0T'+note.value:selectedValue(),expire,uses);
    if(ticket===action&&modal.open)resultBox('Link gemaakt','Link kopiëren',url,'Maximaal '+uses+' keer ophalen binnen '+duration+'. Kopieer de volledige link voordat je dit venster sluit.')
-  }catch(e){if(ticket===action&&modal.open)popup('Geen link ontvangen',e.status===429?'<p>Er zijn te veel links aangemaakt. Probeer het later opnieuw.</p>':e.status===503?'<p>De opslag is niet beschikbaar. Laat de beheerder de privémap en schrijfrechten controleren.</p>':'<p>De deeldienst gaf geen geldige reactie. Wacht even en probeer het later opnieuw. Je kunt de generator blijven gebruiken.</p>')}
+  }catch(e){if(ticket===action&&modal.open)popup('Geen link ontvangen',e.status===429?'<p>'+waitMessage(e)+'</p>':e.status===503?'<p>De opslag is niet beschikbaar. Laat de beheerder de privémap en schrijfrechten controleren.</p>':'<p>De deeldienst gaf geen geldige reactie. Wacht even en probeer het later opnieuw. Je kunt de generator blijven gebruiken.</p>')}
  }
 };
 let expiryTimer;
@@ -423,6 +428,7 @@ async function checkLink(match){
   expiryTimer=setTimeout(()=>{if(check===action&&modal.open)checkLink(match)},seconds*1000);
  }catch(e){
   if(check!==action||!modal.open)return;
+  if(e.status===429)return linkError('Even wachten',waitMessage(e)+' Open daarna de oorspronkelijke link opnieuw.');
   if(e.status===410)return endedLink(e.reason);
   return linkError('Controle niet gelukt','We konden de link niet controleren. Open de oorspronkelijke link later opnieuw.');
  }
@@ -441,7 +447,8 @@ async function checkLink(match){
    }
   }catch(e){
    if(ticket!==action||!modal.open)return;
-   if(e.status===410)return endedLink(e.reason);
+   if(e.status===429)return linkError('Even wachten',waitMessage(e)+' Open daarna de oorspronkelijke link opnieuw.');
+  if(e.status===410)return endedLink(e.reason);
    linkError('Ophalen niet gelukt','De inhoud kon niet worden opgehaald. Vraag de afzender zo nodig om een nieuwe link.');
   }
  }

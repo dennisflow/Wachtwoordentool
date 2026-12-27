@@ -1,0 +1,18 @@
+# Apache 2.4 - apply only in the tool directory. HTTPS redirect at hosting level.
+<IfModule mod_headers.c>
+  <Files "index.html">
+    Header always append Content-Security-Policy "frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "no-referrer"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Cache-Control "no-store"
+    Header always set Cross-Origin-Opener-Policy "same-origin"
+    Header always set Cross-Origin-Resource-Policy "same-origin"
+  </Files>
+  # Enable only after verifying HTTPS for the entire hostname.
+  # Header always set Strict-Transport-Security "max-age=86400" "expr=%{HTTPS} == 'on'"
+</IfModule>
+<Files "delen.php">
+  LimitRequestBody 17000
+</Files>

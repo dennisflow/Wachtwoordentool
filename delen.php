@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Wachtwoordentool 2.24. PHP 8.2+. No external dependencies.
+// Wachtwoordentool 2.26. PHP 8.2+. No external dependencies.
 // Optional absolute, private directory outside the web root.
 const STORAGE_DIR = '';
 const TTL = ['5min'=>300,'10min'=>600,'1hour'=>3600,'1day'=>86400,'1week'=>604800];
@@ -8,6 +8,11 @@ ini_set('display_errors','0');
 umask(0077);
 $cli = PHP_SAPI === 'cli';
 if (!$cli) {
+    header_remove('X-Powered-By');
+    header('X-Frame-Options: DENY');
+    header('Referrer-Policy: no-referrer');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    header('Cross-Origin-Resource-Policy: same-origin');
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     header('X-Content-Type-Options: nosniff');
@@ -69,13 +74,51 @@ function storage(string $root): string {
         || !is_writable($real) || is_link($dir)) reply(503);
     return $real;
 }
-function saveState(string $dir, array $state): void {
+function saveState(string $dir, array $state, string $name = 'state.json'): void {
     $json = json_encode($state,JSON_THROW_ON_ERROR);
     $tmp = $dir.'/pending';
-    if (file_put_contents($tmp,$json) !== strlen($json) || !rename($tmp,$dir.'/state.json')) {
+    if (file_put_contents($tmp,$json) !== strlen($json) || !rename($tmp,$dir.'/'.$name)) {
         @unlink($tmp);
         reply(503);
     }
+}
+// Fixed UTC minute windows. All access is under the existing installation lock.
+const REQUESTS_PER_MINUTE = 600;
+const REQUESTS_PER_ADDRESS = 120;
+const CREATES_PER_ADDRESS = 20;
+function limitTraffic(string $dir, string $op, int $now): void {
+    $file = $dir.'/traffic.json';
+    $minute = intdiv($now,60);
+    $r = is_file($file) ? json_decode(file_get_contents($file),true,8,JSON_THROW_ON_ERROR) : [];
+    if (($r['minute'] ?? -1) !== $minute) {
+        if ($op === 'cleanup') {
+            if ($r) saveState($dir, [], 'traffic.json');
+            return;
+        }
+        $r = ['minute'=>$minute,'salt'=>bin2hex(random_bytes(16)), 'total'=>0, 'clients'=>[], 'logged'=>[]];
+    }
+    if ($op === 'cleanup') return;
+    // Use the address supplied by the web server, never client-supplied forwarding headers.
+    $client = hash_hmac('sha256', $_SERVER['REMOTE_ADDR'] ?? 'unknown', $r['salt']);
+    $c = $r['clients'][$client] ?? ['total'=>0,'create'=>0];
+    $reason = null;
+    if ($r['total'] >= REQUESTS_PER_MINUTE) $reason = 'total';
+    elseif ($c['total'] >= REQUESTS_PER_ADDRESS) $reason = 'address';
+    elseif ($op === 'create' && $c['create'] >= CREATES_PER_ADDRESS) $reason = 'create';
+    if ($reason !== null) {
+        if (empty($r['logged'][$reason])) {
+            $r['logged'][$reason] = true;
+            saveState($dir,$r,'traffic.json');
+            error_log('WWT rate limit reached: '.$reason);
+        }
+        header('Retry-After: '.(60 - $now % 60));
+        reply(429,['reason'=>'rate']);
+    }
+    $c['total']++;
+    if ($op === 'create') $c['create']++;
+    $r['clients'][$client] = $c;
+    $r['total']++;
+    saveState($dir,$r,'traffic.json');
 }
 try {
     if ($cli) {
@@ -110,6 +153,7 @@ try {
     // Keep the lock on a separate inode across atomic file replacement.
     $lock = fopen($dir.'/lock','c');
     if (!$lock || !flock($lock,LOCK_EX)) reply(503);
+    limitTraffic($dir,$op,time());
     $file = $dir.'/state.json';
     $state = is_file($file) ? json_decode(file_get_contents($file),true,8,JSON_THROW_ON_ERROR)
                             : ['links'=>[],'minute'=>0,'count'=>0];
@@ -173,5 +217,9 @@ try {
     if ($dirty) saveState($dir,$state);
     flock($lock,LOCK_UN);
     fclose($lock);
+    if ($status === 429) {
+        header('Retry-After: '.(60 - $now % 60));
+        $result = ['reason'=>$state['count'] >= 60 ? 'rate' : 'capacity'];
+    }
     reply($status,$result);
 } catch (Throwable $e) { reply(503); }
